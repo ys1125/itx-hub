@@ -76,4 +76,4 @@ jasna-ltx/
 - 从此之后，**你完全不需要任何手动操作**！
 - 位于 `.github/workflows/sync.yml` 的 GitHub 定时机器人会在云端每 6 小时自动运行 `sync.js`。
 - 一旦检测到有新片发布，机器人会自动更新数据并提交到你的 GitHub。
-- Cloudflare 会在 10 秒内自动检测到 GitHub 变动，完成新资源的自动上线发布！
+- Cloudflare 会在 10 秒内自动检测到 GitHub 变动，完成新资源的自动上线发布 ！
