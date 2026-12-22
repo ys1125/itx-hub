@@ -1,5 +1,6 @@
 // POST /api/sync  -> 触发 GitHub Actions 更新工作流
-const REPO = 'DowenAI/jasna-ltx-site';
+// 默认触发当前部署对应的仓库；可用环境变量 GITHUB_REPO 覆盖（格式：用户名/仓库名）
+const DEFAULT_REPO = 'ys1125/itx-hub';
 const WF = 'sync.yml';
 
 export async function onRequestPost({ env }) {
@@ -7,9 +8,10 @@ export async function onRequestPost({ env }) {
   if (!token) {
     return json({ ok: false, error: '服务器未配置 GITHUB_TOKEN' }, 500);
   }
+  const repo = env.GITHUB_REPO || DEFAULT_REPO;
   try {
     const r = await fetch(
-      `https://api.github.com/repos/${REPO}/actions/workflows/${WF}/dispatches`,
+      `https://api.github.com/repos/${repo}/actions/workflows/${WF}/dispatches`,
       {
         method: 'POST',
         headers: {

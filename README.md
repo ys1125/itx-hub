@@ -18,8 +18,8 @@
    - 批量导出面板（一键复制全部链接、统计累计下载总容量）。
    - 直连 **Aria2 RPC**、**115 云下载**。
 4. **全自动云端同步（无需手动干预）**：
-   - 内置 `scripts/sync.js` 同步引擎，自动比对源头最新发布的 LTX 压制种子。
-   - 内置 `.github/workflows/sync.yml`，在 GitHub Actions 云端**每 6 小时自动巡检一次**，发现新资源自动入库并触发 Cloudflare 自动部署。
+   - GitHub Actions 工作流 `.github/workflows/sync.yml` 每 30 分钟从 JavDB 抓取最新作品。
+   - 工作流执行 `scripts/sync_javdb.py`，将变更提交到 `main` 分支；Cloudflare Pages 连接 Git 仓库后自动重新部署。
 
 ---
 
@@ -35,10 +35,12 @@ jasna-ltx/
 ├── data/
 │   └── movies.json             # 核心数据库（包含资源详情、评分、字幕与时间戳）
 ├── scripts/
-│   └── sync.js                 # 全自动数据更新同步引擎
+│   └── sync_javdb.py           # JavDB 数据同步脚本
+├── functions/
+│   └── api/sync.js             # Cloudflare Pages Function：触发 GitHub Actions
 ├── .github/
 │   └── workflows/
-│       └── sync.yml            # GitHub Actions 云端定时作业（每 6 小时自动跑）
+│       └── sync.yml            # GitHub Actions 云端定时作业（每 30 分钟自动跑）
 ├── wrangler.toml               # Cloudflare Pages 配置文件
 └── README.md
 ```
@@ -71,9 +73,16 @@ jasna-ltx/
 5. 点击 **“保存并部署”**。
    - 约 10 秒后，Cloudflare 就会生成一个属于你的专属公网网址（例如 `https://my-ltx-hub.pages.dev`）。
 
-### 第三步：享受全自动同步
+### 第三步：配置 GitHub Token（页面「更新」按钮必需）
 
-- 从此之后，**你完全不需要任何手动操作**！
-- 位于 `.github/workflows/sync.yml` 的 GitHub 定时机器人会在云端每 6 小时自动运行 `sync.js`。
-- 一旦检测到有新片发布，机器人会自动更新数据并提交到你的 GitHub。
-- Cloudflare 会在 10 秒内自动检测到 GitHub 变动，完成新资源的自动上线发布 ！
+1. 在 GitHub 打开你的仓库 → Settings → Actions → General → Workflow permissions，选择 **Read and write permissions** 并保存（工作流需要提交 `data/` 变更）。如果仓库来自 Fork，还要确认 Actions 已启用。
+2. 创建一个仅限该仓库的 GitHub Token：Fine-grained token 授予 **Actions: Read and write** 权限；或用 Classic token 勾选 `repo`、`workflow`。
+3. 在 Cloudflare 控制台 → Workers & Pages → 你的 Pages 项目 → Settings → Variables and Secrets → **Production** 添加 Secret：名称为 `GITHUB_TOKEN`，值为刚创建的 Token。保存后**重新部署**一次，环境变量才会对 Functions 生效。
+4. 触发更新默认使用仓库 `ys1125/itx-hub`。如果你的用户名或仓库名不同，修改 `functions/api/sync.js` 的 `DEFAULT_REPO`，或在 Cloudflare 添加环境变量 `GITHUB_REPO=你的用户名/仓库名`，然后重新部署。
+5. Cloudflare Pages 需要通过 **连接 Git 仓库** 的方式部署，工作流 `git push` 后才会自动上线；如果用 `wrangler pages deploy` 手动直传，需要自行增加自动部署步骤。
+
+### 第四步：享受全自动同步
+
+- GitHub Actions 定时任务每 30 分钟运行一次 `scripts/sync_javdb.py`。
+- 有新作品时，工作流会自动提交并推送 `data/` 变更，Cloudflare Pages 检测到 Git 仓库变动后完成自动上线发布。
+- 页面上的「更新」按钮会通过 `/api/sync` 立即触发同一条工作流，约 1~3 分钟后页面自动刷新。
